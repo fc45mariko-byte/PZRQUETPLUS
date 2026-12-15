@@ -110,4 +110,4 @@ def Human(inbox: Path) -> Relay:
 
 
 def RelayedChatGPT(inbox: Path) -> Relay:
-    return Relay(inbox, "ChatGPT", "ChatGPT chat (relayed by the human)", "relayed-chat")
+    return Relay(inbox, "ChatGPT", "ChatGPT chat (via relay inbox)", "relayed-chat")
