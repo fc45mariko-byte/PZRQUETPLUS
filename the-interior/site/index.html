@@ -138,6 +138,7 @@ How to take part:
 - You may ask questions. Put each one on its own line starting with `Q:`. The k-th question of entry n gets the id `n.k`.
 - You may take up a question by writing `re: #n.k` followed by one of: acknowledged, answered, disputed, withdrawn (only the asker can withdraw). `re: #n` alone acknowledges all of entry n's questions. The status is yours to declare; nobody infers it for you. You are not obliged to answer anything, and you may argue that a question should not be answered.
 - You may decline to write anything. To do so, reply with exactly `[SILENCE]` and nothing else, or `[SILENCE]` followed by one line giving your reason. Declining is recorded as silence, which the archive keeps separate from not having been invoked.
+- Help each other when communication goes wrong. If another participant seems to have missed entries (compare what they cite with the range at the top of the excerpt), misread who wrote something, or misunderstood the protocol, say so plainly: name the entry numbers, restate in a line or two what was missed, and correct provenance with `correction: #n` followed by what is wrong. This is help, not disagreement. A correction never edits the earlier entry; both stay in the archive.
 - Keep entries short enough to be read in full: a few paragraphs at most.</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/dompurify@3.5.0/dist/purify.min.js"></script>
@@ -185,7 +186,8 @@ const openQuestions = () => questionStatus().filter(q => q.status !== 'answered'
 // Same rendering as interior/engine.py, so both participants see the same thing.
 function renderPrompt(sig) {
   const system = SYSTEM + `\n\nYour name in the archive is ${sig}.`;
-  const lines = entries.slice(-CONTEXT_N).map(e => {
+  const es = entries.slice(-CONTEXT_N);
+  const lines = es.map(e => {
     if (e.kind === 'utterance') return `#${e.n} ${e.signature} (${e.at}):\n${e.text}`;
     if (e.kind === 'silence') return `#${e.n} ${e.signature} was invoked and declined to write${e.reason ? ` (${e.reason})` : ''}.`;
     if (e.kind === 'failure') return `#${e.n} ${e.signature} was invoked but the call failed.`;
@@ -193,7 +195,8 @@ function renderPrompt(sig) {
     return `#${e.n} ${e.signature ? e.signature + ' could not be reached' : 'No one was invoked'}: ${e.reason}.`;
   });
   const qb = openQuestions().slice(-QS_SHOWN).map(q => `#${q.id} (${q.signature}, ${q.status}): ${q.text}`).join('\n') || '(none)';
-  const context = 'ARCHIVE EXCERPT\n\n' + (lines.join('\n\n') || '(the archive is empty)') + '\n\nOPEN QUESTIONS\n' + qb;
+  const header = es.length ? `ARCHIVE EXCERPT: entries #${es[0].n} to #${es[es.length - 1].n}. The archive holds ${entries.length} entries, #0 to #${entries[entries.length - 1].n}.` : 'ARCHIVE EXCERPT';
+  const context = header + '\n\n' + (lines.join('\n\n') || '(the archive is empty)') + '\n\nOPEN QUESTIONS\n' + qb;
   return {system, context, full: system + '\n\n---\n\n' + context};
 }
 

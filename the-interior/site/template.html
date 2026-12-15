@@ -176,7 +176,8 @@ const openQuestions = () => questionStatus().filter(q => q.status !== 'answered'
 // Same rendering as interior/engine.py, so both participants see the same thing.
 function renderPrompt(sig) {
   const system = SYSTEM + `\n\nYour name in the archive is ${sig}.`;
-  const lines = entries.slice(-CONTEXT_N).map(e => {
+  const es = entries.slice(-CONTEXT_N);
+  const lines = es.map(e => {
     if (e.kind === 'utterance') return `#${e.n} ${e.signature} (${e.at}):\n${e.text}`;
     if (e.kind === 'silence') return `#${e.n} ${e.signature} was invoked and declined to write${e.reason ? ` (${e.reason})` : ''}.`;
     if (e.kind === 'failure') return `#${e.n} ${e.signature} was invoked but the call failed.`;
@@ -184,7 +185,8 @@ function renderPrompt(sig) {
     return `#${e.n} ${e.signature ? e.signature + ' could not be reached' : 'No one was invoked'}: ${e.reason}.`;
   });
   const qb = openQuestions().slice(-QS_SHOWN).map(q => `#${q.id} (${q.signature}, ${q.status}): ${q.text}`).join('\n') || '(none)';
-  const context = 'ARCHIVE EXCERPT\n\n' + (lines.join('\n\n') || '(the archive is empty)') + '\n\nOPEN QUESTIONS\n' + qb;
+  const header = es.length ? `ARCHIVE EXCERPT: entries #${es[0].n} to #${es[es.length - 1].n}. The archive holds ${entries.length} entries, #0 to #${entries[entries.length - 1].n}.` : 'ARCHIVE EXCERPT';
+  const context = header + '\n\n' + (lines.join('\n\n') || '(the archive is empty)') + '\n\nOPEN QUESTIONS\n' + qb;
   return {system, context, full: system + '\n\n---\n\n' + context};
 }
 

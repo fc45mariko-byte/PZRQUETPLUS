@@ -61,7 +61,8 @@ class Dialogue:
         system = self.config.system_prompt.read_text().strip()
         system += f"\n\nYour name in the archive is {for_signature}."
         swaps = self.swap_map()
-        es = self.archive.entries()[-self.config.context_entries:]
+        everything = self.archive.entries()
+        es = everything[-self.config.context_entries:]
         lines = []
         for e in es:
             sig = swaps.get(e.n, e.signature)
@@ -81,7 +82,9 @@ class Dialogue:
         q_block = "\n".join(
             f"#{q['id']} ({swaps.get(q['n'], q['signature'])}, {q['status']}): {q['text']}"
             for q in qs[-8:]) or "(none)"
-        context = ("ARCHIVE EXCERPT\n\n" + ("\n\n".join(lines) or "(the archive is empty)")
+        header = (f"ARCHIVE EXCERPT: entries #{es[0].n} to #{es[-1].n}. The archive holds "
+                  f"{len(everything)} entries, #0 to #{everything[-1].n}." if es else "ARCHIVE EXCERPT")
+        context = (header + "\n\n" + ("\n\n".join(lines) or "(the archive is empty)")
                    + "\n\nOPEN QUESTIONS\n" + q_block)
         return system, context
 

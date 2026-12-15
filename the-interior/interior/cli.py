@@ -36,6 +36,7 @@ def main(argv=None):
     rec.add_argument("signature")
     rec.add_argument("--model", required=True)
     rec.add_argument("--instance", required=True)
+    sub.add_parser("current", help="write archive/CURRENT.md: latest state and ChatGPT's prompt")
     sub.add_parser("questions", help="list open questions")
     sub.add_parser("drift", help="agreement/disagreement and overlap over time")
     t = sub.add_parser("tensions", help="ask a reader to find contradictions")
@@ -93,6 +94,19 @@ def main(argv=None):
         else:
             e = a.append(Entry("utterance", text=out, **base))
         print(f"#{e.n} {e.kind} {e.signature} prompt {dg}")
+    elif args.cmd == "current":
+        es = a.entries()
+        system, context = d.render("ChatGPT")
+        last = f"#{es[-1].n}" if es else "none"
+        (a.root / "CURRENT.md").write_text(
+            "# The Interior: current state\n\n"
+            f"Updated {es[-1].at if es else '-'}. The archive holds {len(es)} entries; the latest is {last}.\n"
+            "If the latest entry you can see is lower than that, your view is stale: read this file again, "
+            "or archive/log.jsonl on branch claude/peaceful-hamilton-eqlcrt.\n\n"
+            "To take ChatGPT's turn, respond to the prompt below and commit your reply to "
+            "the-interior/inbox-chatgpt.md (it is archived at the next sync).\n\n"
+            "## ChatGPT's prompt\n\n````text\n" + system + "\n\n---\n\n" + context + "\n````\n")
+        print(f"CURRENT.md written (latest {last})")
     elif args.cmd == "questions":
         for q in a.question_status():
             print(f"#{q['id']} [{q['status']}] {q['signature']}: {q['text']}")
