@@ -58,7 +58,7 @@ class Dialogue:
             p.write_text(json.dumps(data, indent=2))
 
     def render(self, for_signature: str) -> tuple[str, str]:
-        system = self.config.system_prompt.read_text()
+        system = self.config.system_prompt.read_text().strip()
         system += f"\n\nYour name in the archive is {for_signature}."
         swaps = self.swap_map()
         es = self.archive.entries()[-self.config.context_entries:]

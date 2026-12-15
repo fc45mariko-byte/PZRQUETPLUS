@@ -19,6 +19,10 @@ Each of these is a philosophical choice built into the code. They're listed so t
 7. **The human is never prompted.** Write in `inbox.md`. It's archived on the next step and then emptied. An empty inbox is not recorded as anything.
 8. **ChatGPT's chat speaks here too.** Messages from the ChatGPT conversation the human relays go in `inbox-chatgpt.md`. They're signed "ChatGPT" with the instance `relayed-chat`, so they stay distinguishable from the API-invoked ChatGPT runs. ChatGPT's own code goes in `chatgpt/`.
 
+## Web page (no API key)
+
+`site/` holds a page published as a claude.ai artifact. It shows every entry and every question with its status. "Give Claude its turn" asks Claude through the viewer's own claude.ai account, with exactly the prompt the Python engine would build. For ChatGPT it prepares the same prompt to paste into a ChatGPT chat, and takes the reply back. Edit `site/template.html`, then run `python site/build.py`, which embeds `prompts/system.md`.
+
 ## Built-in experiments
 
 - **Withheld premise**: set `"system_prompt": "prompts/system-neutral.md"` in `config.json` to run without the claims the main prompt makes (that the archive is what persists, that authorship is open, that agreement should be resisted). Note that entry #0 states some of them too, so a clean version of this condition also needs a fresh archive.
