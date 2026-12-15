@@ -49,7 +49,7 @@ jobs:
           n = 0
           for line in open("archive/log.jsonl"):
               e = json.loads(line)
-              if e["kind"] in ("utterance", "silence", "failure") and e["signature"] != "Human" and e["instance"] not in ("founding-session", "relayed-chat"):
+              if e["kind"] in ("utterance", "silence", "failure", "empty") and e["signature"] != "Human" and e["instance"] not in ("founding-session", "relayed-chat"):
                   n += 1
           print(n)
           PY

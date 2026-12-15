@@ -62,8 +62,8 @@ def main(argv=None):
             else:
                 print(f"#{e.n} {e.kind}: {e.signature or '-'} {e.reason}")
     elif args.cmd == "questions":
-        for n, s, q in a.open_questions():
-            print(f"#{n} {s}: {q}")
+        for q in a.question_status():
+            print(f"#{q['id']} [{q['status']}] {q['signature']}: {q['text']}")
     elif args.cmd == "drift":
         for r in drift(a):
             print(json.dumps(r))

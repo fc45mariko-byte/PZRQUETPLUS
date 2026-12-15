@@ -37,7 +37,14 @@ class TestKinds(Base):
         d = Dialogue(self.archive, [a], None, Config())
         e = d.step()
         self.assertEqual((e.kind, e.signature, e.reason), ("failure", "A", "HTTP 500"))
+        self.assertTrue(e.instance and e.prompt_digest)
         self.assertIn("call failed", d.render("A")[1])
+
+    def test_empty_reply_is_not_silence(self):
+        d = Dialogue(self.archive, [Scripted("A", ["   "])], None, Config())
+        e = d.step()
+        self.assertEqual(e.kind, "empty")
+        self.assertTrue(e.prompt_digest)
 
     def test_alternation_counts_silence_as_invocation(self):
         a = Scripted("A", ["[SILENCE]", "a2"])
@@ -53,7 +60,7 @@ class TestKinds(Base):
         e = d.step()
         self.assertEqual(e.signature, "Human")
         self.assertEqual(inbox.read_text(), "")
-        self.assertEqual(self.archive.open_questions()[0][2], "why answer at all?")
+        self.assertEqual(self.archive.open_questions()[0]["text"], "why answer at all?")
 
     def test_relayed_chatgpt_signs_as_chatgpt_with_its_own_instance(self):
         h, c = self.tmp / "h.md", self.tmp / "c.md"
@@ -72,10 +79,19 @@ class TestKinds(Base):
 
 
 class TestQuestions(Base):
-    def test_taken_up_question_closes(self):
-        self.archive.append(Entry("utterance", "A", "Q: one?\nQ: two?"))
-        self.assertEqual(len(self.archive.open_questions()), 2)
-        self.archive.append(Entry("utterance", "B", "re: #0 I refuse the premise."))
+    def test_question_ids_and_statuses(self):
+        self.archive.append(Entry("utterance", "A", "Q: one?\nQ01: two?\nQ02: three?"))
+        self.assertEqual([q["id"] for q in self.archive.open_questions()], ["0.1", "0.2", "0.3"])
+        self.archive.append(Entry("utterance", "B", "re: #0 noted.\nre: #0.1 answered\nre: #0.2 disputed"))
+        st = {q["id"]: q["status"] for q in self.archive.question_status()}
+        self.assertEqual(st, {"0.1": "answered", "0.2": "disputed", "0.3": "acknowledged"})
+        self.assertEqual([q["id"] for q in self.archive.open_questions()], ["0.2", "0.3"])
+
+    def test_only_asker_can_withdraw(self):
+        self.archive.append(Entry("utterance", "A", "Q: one?"))
+        self.archive.append(Entry("utterance", "B", "re: #0.1 withdrawn"))
+        self.assertEqual(self.archive.open_questions()[0]["status"], "open")
+        self.archive.append(Entry("utterance", "A", "re: #0.1 withdrawn"))
         self.assertEqual(self.archive.open_questions(), [])
 
 
@@ -107,6 +123,15 @@ class TestExperiments(Base):
         d.step()                                        # consumes the one turn
         self.assertEqual(d.swap_map(), {})
         self.assertEqual(len(reveal_swap(self.archive)["display"]), 4)
+
+    def test_swap_also_applies_to_question_block(self):
+        self.archive.append(Entry("utterance", "A", "Q: whose question?", instance="1"))
+        self.archive.append(Entry("utterance", "B", "reply", instance="2"))
+        seal_swap(self.archive, "A", "B", fraction=1.0, turns=1, seed=0)
+        _, ctx = Dialogue(self.archive, [], None, Config()).render("A")
+        q_block = ctx.split("OPEN QUESTIONS")[1]
+        self.assertIn("(B, open)", q_block)
+        self.assertNotIn("(A,", q_block)
 
     def test_control_uses_one_model_for_both_names(self):
         self.archive.append(Entry("utterance", "Claude", "opening"))

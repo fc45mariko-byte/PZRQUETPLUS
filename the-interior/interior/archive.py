@@ -12,7 +12,10 @@ Four kinds of entry are kept distinct:
                It is recorded as "declined": whether it was *chosen* is left open.
   absence    - no computation was started: scheduled rest (no signature),
                or the named participant had no key configured.
-  failure    - an invocation started but produced no valid result.
+  failure    - an invocation started but the call failed (keeps its
+               instance and prompt, so provenance is not lost).
+  empty      - the call succeeded and returned nothing: not an abstention,
+               since no [SILENCE] was emitted.
   None of these is silence; they are recorded so they are never confused
   when the archive is read later.
 """
@@ -27,8 +30,12 @@ from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 
-KINDS = ("utterance", "silence", "absence", "failure")
-QUESTION_RE = re.compile(r"^\s*Q:\s*(.+)$", re.MULTILINE)
+KINDS = ("utterance", "silence", "absence", "failure", "empty")
+QUESTION_RE = re.compile(r"^\s*Q\d*:\s*(.+)$", re.MULTILINE)
+# `re: #4.2 disputed` sets one question's status; `re: #4` acknowledges all of #4's.
+MARKER_RE = re.compile(
+    r"re:\s*#(\d+)(?:\.(\d+))?(?:\s+(acknowledged|answered|disputed|withdrawn))?", re.I)
+STATUSES = ("open", "acknowledged", "answered", "disputed", "withdrawn")
 
 
 def now() -> str:
@@ -56,8 +63,11 @@ class Entry:
     at: str = field(default_factory=now)
     n: int = -1                    # assigned on append
 
-    def questions(self) -> list[str]:
-        return QUESTION_RE.findall(self.text) if self.kind == "utterance" else []
+    def questions(self) -> list[tuple[str, str]]:
+        """Stable ids: the k-th question of entry n is `n.k`."""
+        if self.kind != "utterance":
+            return []
+        return [(f"{self.n}.{k}", q) for k, q in enumerate(QUESTION_RE.findall(self.text), 1)]
 
 
 class Archive:
@@ -94,13 +104,33 @@ class Archive:
             p.write_text(prompt)
         return d
 
-    def open_questions(self) -> list[tuple[int, str, str]]:
-        """Questions asked and not yet explicitly taken up.
+    def question_status(self) -> list[dict]:
+        """Every question with its latest declared status.
 
-        A question counts as taken up only when a later entry quotes its
-        number as `re: #n`. Nobody is obliged to take one up.
+        Statuses are declared by participants in their own text, never
+        inferred by a reader model. Only the asking signature can withdraw.
         """
         es = self.entries()
-        taken = {int(m) for e in es for m in re.findall(r"re:\s*#(\d+)", e.text)}
-        return [(e.n, e.signature, q) for e in es if e.n not in taken
-                for q in e.questions()]
+        qs = {qid: {"id": qid, "n": e.n, "signature": e.signature, "text": q,
+                    "status": "open", "by": []}
+              for e in es for qid, q in e.questions()}
+        for e in es:
+            if e.kind != "utterance":
+                continue
+            for n, k, status in MARKER_RE.findall(e.text):
+                status = (status or "acknowledged").lower()
+                targets = [f"{n}.{k}"] if k else [q for q in qs if q.split(".")[0] == n]
+                for qid in targets:
+                    q = qs.get(qid)
+                    if not q or q["n"] >= e.n:
+                        continue
+                    if status == "withdrawn" and e.signature != q["signature"]:
+                        continue
+                    q["status"] = status
+                    q["by"].append(f"#{e.n} {e.signature}: {status}")
+        return list(qs.values())
+
+    def open_questions(self) -> list[dict]:
+        """Questions not declared answered or withdrawn. Nobody must answer."""
+        return [q for q in self.question_status()
+                if q["status"] not in ("answered", "withdrawn")]

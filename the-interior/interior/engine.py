@@ -72,11 +72,15 @@ class Dialogue:
                 lines.append(f"#{e.n} {sig} was invoked and declined to write{why}.")
             elif e.kind == "failure":
                 lines.append(f"#{e.n} {sig} was invoked but the call failed.")
+            elif e.kind == "empty":
+                lines.append(f"#{e.n} {sig} was invoked and returned nothing.")
             else:
                 who = f"{sig} could not be reached" if e.signature else "No one was invoked"
                 lines.append(f"#{e.n} {who}: {e.reason}.")
         qs = self.archive.open_questions()
-        q_block = "\n".join(f"#{n} ({s}): {q}" for n, s, q in qs[-8:]) or "(none)"
+        q_block = "\n".join(
+            f"#{q['id']} ({swaps.get(q['n'], q['signature'])}, {q['status']}): {q['text']}"
+            for q in qs[-8:]) or "(none)"
         context = ("ARCHIVE EXCERPT\n\n" + ("\n\n".join(lines) or "(the archive is empty)")
                    + "\n\nOPEN QUESTIONS\n" + q_block)
         return system, context
@@ -139,10 +143,14 @@ class Dialogue:
         try:
             out = p.respond(system, context).strip()
         except Exception as exc:  # network, quota, malformed response
-            return a.append(Entry("failure", p.signature, reason=str(exc)[:300]))
+            return a.append(Entry("failure", p.signature, instance=inst, model=p.model,
+                                  prompt_digest=d, reason=str(exc)[:300]))
         finally:
             self._consume_swap_turn()
 
+        if not out:
+            return a.append(Entry("empty", p.signature, instance=inst, model=p.model,
+                                  prompt_digest=d))
         if out.startswith(SILENCE_TOKEN):
             reason = out[len(SILENCE_TOKEN):].strip()
             return a.append(Entry("silence", p.signature, instance=inst, model=p.model,
