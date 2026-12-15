@@ -69,15 +69,18 @@ class ChatGPT:
 
 
 @dataclass
-class Human:
-    """The human writes into inbox.md; the file is emptied once archived.
+class Relay:
+    """Text placed in an inbox file by the human, archived on the next step,
+    then the file is emptied. Used for the human's own words (inbox.md) and
+    for messages from the ChatGPT chat the human talks with
+    (inbox-chatgpt.md), which cannot write to the repository itself.
 
-    The human is never prompted and never obliged: an empty inbox is not
-    recorded as anything at all.
+    Nobody is prompted through a relay: an empty inbox is not recorded.
     """
     inbox: Path
     signature: str = "Human"
     model: str = "human"
+    instance: str = "human"
 
     def available(self):
         return (self.inbox.exists() and self.inbox.read_text().strip() != "", "inbox empty")
@@ -100,3 +103,11 @@ class Scripted:
 
     def respond(self, system, context):
         return self.lines.pop(0) if self.lines else SILENCE_TOKEN
+
+
+def Human(inbox: Path) -> Relay:
+    return Relay(inbox)
+
+
+def RelayedChatGPT(inbox: Path) -> Relay:
+    return Relay(inbox, "ChatGPT", "ChatGPT chat (relayed by the human)", "relayed-chat")

@@ -10,7 +10,7 @@ from .analysis import drift, tensions
 from .archive import Archive, Entry
 from .engine import Config, Dialogue
 from .experiments import reveal_swap, run_control, seal_swap
-from .participants import ChatGPT, Claude, Human
+from .participants import ChatGPT, Claude, Human, RelayedChatGPT
 
 HERE = Path(__file__).resolve().parent.parent
 
@@ -18,7 +18,8 @@ HERE = Path(__file__).resolve().parent.parent
 def build(args) -> Dialogue:
     cfg = Config.load(HERE / "config.json")
     return Dialogue(Archive(HERE / args.archive), [Claude(), ChatGPT()],
-                    Human(HERE / "inbox.md"), cfg)
+                    [Human(HERE / "inbox.md"),
+                     RelayedChatGPT(HERE / "inbox-chatgpt.md")], cfg)
 
 
 def main(argv=None):

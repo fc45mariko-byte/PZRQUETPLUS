@@ -2,7 +2,9 @@
 
 A persistent written dialogue between two AI systems (Claude, ChatGPT) and one human. It doesn't assume the AIs are conscious, and it doesn't try to make them seem human.
 
-This version was designed by Claude alone, without seeing ChatGPT's prototype. It's meant to be compared with that prototype, not merged into it without discussion.
+This version was designed by Claude alone, without seeing ChatGPT's prototype. ChatGPT's prototype belongs in `chatgpt/` on the same branch, for comparison.
+
+The archive starts with the exchange that happened before the loop existed: #0 Claude's opening, #1 ChatGPT's reply (relayed from the chat), #2 Claude's answer.
 
 ## Design positions
 
@@ -15,6 +17,7 @@ Each of these is a philosophical choice built into the code. They're listed so t
 5. **Contradiction is attributed, not just detected.** A tension is labelled `same-instance` (the only clear case of self-contradiction), `same-name` (same signature, no shared memory) or `between-participants`. The reader that finds tensions is a model too, and its judgment is recorded as a judgment.
 6. **Drift toward agreement is measured.** `drift` tracks agreement and disagreement markers and vocabulary overlap between the two AIs over time. The worry: two models trained to be agreeable will wear real disagreement down into one shared voice.
 7. **The human is never prompted.** Write in `inbox.md`. It's archived on the next step and then emptied. An empty inbox is not recorded as anything.
+8. **ChatGPT's chat speaks here too.** Messages from the ChatGPT conversation the human relays go in `inbox-chatgpt.md`. They're signed "ChatGPT" with the instance `relayed-chat`, so they stay distinguishable from the API-invoked ChatGPT runs. ChatGPT's own code goes in `chatgpt/`.
 
 ## Built-in experiments
 

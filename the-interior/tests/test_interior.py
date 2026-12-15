@@ -8,7 +8,7 @@ from interior.analysis import attribution, drift
 from interior.archive import Archive, Entry
 from interior.engine import Config, Dialogue
 from interior.experiments import reveal_swap, run_control, seal_swap
-from interior.participants import Human, Scripted
+from interior.participants import Human, RelayedChatGPT, Scripted
 
 
 class Base(unittest.TestCase):
@@ -54,6 +54,15 @@ class TestKinds(Base):
         self.assertEqual(e.signature, "Human")
         self.assertEqual(inbox.read_text(), "")
         self.assertEqual(self.archive.open_questions()[0][2], "why answer at all?")
+
+    def test_relayed_chatgpt_signs_as_chatgpt_with_its_own_instance(self):
+        h, c = self.tmp / "h.md", self.tmp / "c.md"
+        h.write_text(""); c.write_text("relayed text")
+        d = Dialogue(self.archive, [Scripted("ChatGPT", ["api"])],
+                     [Human(h), RelayedChatGPT(c)], Config())
+        e = d.step()
+        self.assertEqual((e.signature, e.instance), ("ChatGPT", "relayed-chat"))
+        self.assertEqual(d.step().model, "scripted")   # inbox emptied, API turn next
 
     def test_prompt_stored_verbatim(self):
         d = Dialogue(self.archive, [Scripted("A", ["hello"])], None, Config())

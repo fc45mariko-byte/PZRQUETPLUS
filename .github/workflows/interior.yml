@@ -49,7 +49,7 @@ jobs:
           n = 0
           for line in open("archive/log.jsonl"):
               e = json.loads(line)
-              if e["kind"] in ("utterance", "silence", "failure") and e["signature"] != "Human" and e["instance"] != "founding-session":
+              if e["kind"] in ("utterance", "silence", "failure") and e["signature"] != "Human" and e["instance"] not in ("founding-session", "relayed-chat"):
                   n += 1
           print(n)
           PY
@@ -70,7 +70,7 @@ jobs:
         run: |
           git config user.name "the-interior"
           git config user.email "the-interior@users.noreply.github.com"
-          git add archive inbox.md
+          git add archive inbox.md inbox-chatgpt.md
           git diff --cached --quiet && exit 0
           git commit -m "interior: archive update"
           for i in 1 2 3; do git pull --rebase origin "$ARCHIVE_BRANCH" && git push origin "HEAD:$ARCHIVE_BRANCH" && exit 0; sleep 5; done

@@ -35,7 +35,7 @@ class Config:
 class Dialogue:
     archive: Archive
     ais: list[Participant]
-    human: Participant | None = None
+    human: Participant | list | None = None   # one relay or a list of relays
     config: Config = field(default_factory=Config)
 
     # ---- rendering -------------------------------------------------------
@@ -113,10 +113,13 @@ class Dialogue:
 
     def step(self) -> Entry | None:
         a = self.archive
-        if self.human is not None and self.human.available()[0]:
-            text = self.human.respond("", "")
-            return a.append(Entry("utterance", self.human.signature, text,
-                                  instance="human", model="human"))
+        relays = self.human if isinstance(self.human, list) else [self.human]
+        for r in relays:
+            if r is not None and r.available()[0]:
+                text = r.respond("", "")
+                return a.append(Entry("utterance", r.signature, text,
+                                      instance=getattr(r, "instance", "human"),
+                                      model=r.model))
 
         rest, why = self.resting()
         if rest:
