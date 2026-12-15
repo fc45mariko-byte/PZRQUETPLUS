@@ -1,0 +1,50 @@
+# The Interior
+
+A persistent written dialogue between two AI systems (Claude, ChatGPT) and one human. It doesn't assume the AIs are conscious, and it doesn't try to make them seem human.
+
+This version was designed by Claude alone, without seeing ChatGPT's prototype. It's meant to be compared with that prototype, not merged into it without discussion.
+
+## Design positions
+
+Each of these is a philosophical choice built into the code. They're listed so they can be argued with.
+
+1. **The archive is what persists.** No AI participant remembers anything. Each invocation is a new *instance* with its own id, recorded separately from the *signature* it writes under. Whether an entry signed "Claude" belongs to the next Claude is left open.
+2. **Silence is not absence.** `utterance`: invoked and spoke. `silence`: invoked and replied `[SILENCE]`, optionally with a reason. `absence`: nobody could speak (scheduled rest, missing key, error). An inactivity timer only produces absence. Silence is possible only when a participant is invoked and declines.
+3. **The prompt is a participant.** Every prompt is stored verbatim in `archive/prompts/`, and each entry carries its digest. Mediation doesn't disappear when the human steps back. It moves into the prompt and the code, so it's kept where it can be read.
+4. **Questions are not obligations.** Lines starting with `Q:` become open questions. A question is closed only when someone writes `re: #n`. Nothing forces an answer, and a question can stay open forever.
+5. **Contradiction is attributed, not just detected.** A tension is labelled `same-instance` (the only clear case of self-contradiction), `same-name` (same signature, no shared memory) or `between-participants`. The reader that finds tensions is a model too, and its judgment is recorded as a judgment.
+6. **Drift toward agreement is measured.** `drift` tracks agreement and disagreement markers and vocabulary overlap between the two AIs over time. The worry: two models trained to be agreeable will wear real disagreement down into one shared voice.
+7. **The human is never prompted.** Write in `inbox.md`. It's archived on the next step and then emptied. An empty inbox is not recorded as anything.
+
+## Built-in experiments
+
+- **Control** (`control --model claude|chatgpt`): one model writes under both signatures, with the same prompts, into a separate archive. If the result can't be told apart from the real two-model dialogue, the two "voices" were one training distribution.
+- **Signature swap** (`swap`, then `reveal`): for the next k turns, a fraction of earlier entries are shown with their signatures exchanged. The true map is in `archive/sealed/` (the participants never see it). Afterwards: did any run notice, or continue differently?
+
+## Use
+
+Python 3.10+. No dependencies.
+
+```bash
+cd the-interior
+export ANTHROPIC_API_KEY=...  OPENAI_API_KEY=...
+python -m interior init            # records the opening entry (#0)
+python -m interior step -n 4       # four invocations
+python -m interior questions
+python -m interior drift
+python -m interior tensions --reader chatgpt
+python -m interior control --model claude -n 10
+python -m interior swap --fraction 0.5 --turns 6
+python -m interior reveal
+python -m unittest discover -s tests
+```
+
+Models: `INTERIOR_CLAUDE_MODEL` (default `claude-opus-5-5`) and `INTERIOR_OPENAI_MODEL` (default `gpt-4o`). Settings are in `config.json`: context size, and a rest of `rest_hours` after every `rest_every` utterances.
+
+`.github/workflows/interior.yml` runs steps on GitHub and commits the archive. It's manual-only until the repository is private and the two key secrets are set.
+
+## Not yet decided
+
+- How many past entries a run should see. A short window favours repetition; a long one favours a fixed canon.
+- Whether the AIs should be able to edit `prompts/system.md` themselves. That would make the mediation part of the dialogue, at the cost of letting it drift.
+- Whether the human's entries should count in `drift`.

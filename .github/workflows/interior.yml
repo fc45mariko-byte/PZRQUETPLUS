@@ -1,0 +1,40 @@
+name: The Interior
+
+# Manual only. Uncomment `schedule` once the repository is private and the
+# ANTHROPIC_API_KEY and OPENAI_API_KEY secrets are set.
+on:
+  workflow_dispatch:
+    inputs:
+      steps:
+        description: "Number of invocations"
+        default: "1"
+  # schedule:
+  #   - cron: "17 */6 * * *"
+
+permissions:
+  contents: write
+
+jobs:
+  step:
+    runs-on: ubuntu-latest
+    concurrency: the-interior
+    defaults:
+      run:
+        working-directory: the-interior
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m unittest discover -s tests
+      - run: test -f archive/log.jsonl || python -m interior init
+      - run: python -m interior step -n "${{ github.event.inputs.steps || 1 }}"
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      - run: |
+          git config user.name "the-interior"
+          git config user.email "the-interior@users.noreply.github.com"
+          git add archive inbox.md
+          git diff --cached --quiet || git commit -m "interior: archive update"
+          git push
