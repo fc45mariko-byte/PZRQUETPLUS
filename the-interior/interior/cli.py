@@ -29,6 +29,7 @@ def main(argv=None):
     sub.add_parser("init", help="create the archive and record the opening entry")
     s = sub.add_parser("step", help="invoke once: one utterance, silence or absence")
     s.add_argument("-n", type=int, default=1)
+    sub.add_parser("ingest", help="archive the relay inboxes only; never invoke a model")
     sub.add_parser("questions", help="list open questions")
     sub.add_parser("drift", help="agreement/disagreement and overlap over time")
     t = sub.add_parser("tensions", help="ask a reader to find contradictions")
@@ -61,6 +62,13 @@ def main(argv=None):
                 print(f"#{e.n} {e.signature}:\n{e.text}\n")
             else:
                 print(f"#{e.n} {e.kind}: {e.signature or '-'} {e.reason}")
+    elif args.cmd == "ingest":
+        relays = d.human if isinstance(d.human, list) else [d.human]
+        for r in relays:
+            if r.available()[0]:
+                e = a.append(Entry("utterance", r.signature, r.respond("", ""),
+                                   instance=r.instance, model=r.model))
+                print(f"#{e.n} {e.signature} (from {r.inbox.name})")
     elif args.cmd == "questions":
         for q in a.question_status():
             print(f"#{q['id']} [{q['status']}] {q['signature']}: {q['text']}")

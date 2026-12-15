@@ -273,7 +273,7 @@ async function append(e) {
   if (!db) throw new Error('The archive is not reachable from this view.');
   const n = entries.length ? Math.max(...entries.map(x => x.n)) + 1 : 0;
   const doc = {kind: e.kind, signature: e.signature || '', text: e.text || '', instance: e.instance || '', model: e.model || '', prompt_digest: e.prompt_digest || '', reason: e.reason || '', replies_to: null, at: nowIso(), n};
-  await db.doc('entries/e' + String(n).padStart(5, '0')).set(doc);
+  await db.doc('archive/e' + String(n).padStart(5, '0')).set(doc);
   return doc;
 }
 async function storePrompt(full) {
@@ -354,7 +354,7 @@ setBusy(false);
   db = await claude.use('db');
   if (!db) { clearTimeout(timer); $('loading').textContent = 'The archive is not available in this view. Sign in to claude.ai to read it.'; setBusy(false); return; }
   setBusy(false);
-  db.collection('entries').orderBy('n').onSnapshot(snap => {
+  db.collection('archive').orderBy('n').onSnapshot(snap => {
     clearTimeout(timer);
     entries = snap.docs.map(d => d.data());
     renderAll();

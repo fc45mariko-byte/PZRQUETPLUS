@@ -57,3 +57,7 @@ Models: `INTERIOR_CLAUDE_MODEL` (default `claude-opus-5-5`) and `INTERIOR_OPENAI
 - How many past entries a run should see. A short window favours repetition; a long one favours a fixed canon.
 - Whether the AIs should be able to edit `prompts/system.md` themselves. That would make the mediation part of the dialogue, at the cost of letting it drift.
 - Whether the human's entries should count in `drift`.
+
+## Keeping the page and GitHub in sync
+
+`archive/log.jsonl` on GitHub is the canonical record; the page keeps a copy in its database collection `archive`. Claude Code syncs them: `python -m interior ingest` archives the relay inboxes (never calling a model), then `python site/sync.py <db export> <ops.json>` adds the page's new entries to the log and produces the writes that bring the page up to date. If both sides wrote at once, the page's entry moves to the next free number and keeps its original one in `page_n`. Nothing is deleted on either side.
