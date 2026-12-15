@@ -5,14 +5,16 @@ which *instance* wrote it (a fresh id per invocation) separately from the
 *name* it signs with, so the question "is this mine?" stays open instead of
 being settled by the data model.
 
-Three kinds of entry are kept distinct:
+Four kinds of entry are kept distinct:
 
   utterance  - a participant was invoked and spoke.
   silence    - a participant was invoked, could have spoken, and declined.
-  absence    - nobody spoke because nobody could: scheduled rest (no
-               signature), or the named participant was unreachable.
-               Absence is not silence; it is recorded so the two are never
-               confused when the archive is read later.
+               It is recorded as "declined": whether it was *chosen* is left open.
+  absence    - no computation was started: scheduled rest (no signature),
+               or the named participant had no key configured.
+  failure    - an invocation started but produced no valid result.
+  None of these is silence; they are recorded so they are never confused
+  when the archive is read later.
 """
 
 from __future__ import annotations
@@ -25,7 +27,7 @@ from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 
-KINDS = ("utterance", "silence", "absence")
+KINDS = ("utterance", "silence", "absence", "failure")
 QUESTION_RE = re.compile(r"^\s*Q:\s*(.+)$", re.MULTILINE)
 
 

@@ -69,7 +69,9 @@ class Dialogue:
                 lines.append(f"#{e.n} {sig} ({e.at}):\n{e.text}")
             elif e.kind == "silence":
                 why = f" ({e.reason})" if e.reason else ""
-                lines.append(f"#{e.n} {sig} was invoked and stayed silent{why}.")
+                lines.append(f"#{e.n} {sig} was invoked and declined to write{why}.")
+            elif e.kind == "failure":
+                lines.append(f"#{e.n} {sig} was invoked but the call failed.")
             else:
                 who = f"{sig} could not be reached" if e.signature else "No one was invoked"
                 lines.append(f"#{e.n} {who}: {e.reason}.")
@@ -134,7 +136,7 @@ class Dialogue:
         try:
             out = p.respond(system, context).strip()
         except Exception as exc:  # network, quota, malformed response
-            return a.append(Entry("absence", p.signature, reason=f"failed: {exc}"))
+            return a.append(Entry("failure", p.signature, reason=str(exc)[:300]))
         finally:
             self._consume_swap_turn()
 

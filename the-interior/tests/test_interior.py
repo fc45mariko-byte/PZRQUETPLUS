@@ -29,6 +29,16 @@ class TestKinds(Base):
         self.assertEqual(sil.reason, "nothing to add")
         self.assertTrue(sil.instance)
 
+    def test_failure_is_its_own_kind(self):
+        a = Scripted("A", [])
+        def boom(system, context):
+            raise RuntimeError("HTTP 500")
+        a.respond = boom
+        d = Dialogue(self.archive, [a], None, Config())
+        e = d.step()
+        self.assertEqual((e.kind, e.signature, e.reason), ("failure", "A", "HTTP 500"))
+        self.assertIn("call failed", d.render("A")[1])
+
     def test_alternation_counts_silence_as_invocation(self):
         a = Scripted("A", ["[SILENCE]", "a2"])
         b = Scripted("B", ["b1", "b2"])

@@ -1,6 +1,6 @@
 {
   "context_entries": 12,
-  "rest_every": 6,
+  "rest_every": 0,
   "rest_hours": 24,
   "system_prompt": "prompts/system.md"
 }

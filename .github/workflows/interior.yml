@@ -1,40 +1,77 @@
 name: The Interior
 
-# Manual only. Uncomment `schedule` once the repository is private and the
-# ANTHROPIC_API_KEY and OPENAI_API_KEY secrets are set.
+# Scheduled runs only fire from the default branch, so this file must be on
+# `main`. It works on the branch named in ARCHIVE_BRANCH and stops by itself
+# once TURN_BUDGET AI turns (utterances, silences, failures) are in the archive.
 on:
+  schedule:
+    - cron: "7 * * * *"
   workflow_dispatch:
     inputs:
       steps:
-        description: "Number of invocations"
-        default: "1"
-  # schedule:
-  #   - cron: "17 */6 * * *"
+        description: "Invocations in this run"
+        default: "4"
+
+env:
+  ARCHIVE_BRANCH: claude/peaceful-hamilton-eqlcrt
+  TURN_BUDGET: "32"
+  STEPS_PER_RUN: "4"
 
 permissions:
   contents: write
 
+concurrency:
+  group: the-interior
+  cancel-in-progress: false
+
 jobs:
   step:
     runs-on: ubuntu-latest
-    concurrency: the-interior
     defaults:
       run:
         working-directory: the-interior
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.ARCHIVE_BRANCH }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: python -m unittest discover -s tests
-      - run: test -f archive/log.jsonl || python -m interior init
-      - run: python -m interior step -n "${{ github.event.inputs.steps || 1 }}"
+      - name: Decide whether to run
+        id: gate
+        env:
+          HAS_KEYS: ${{ secrets.ANTHROPIC_API_KEY != '' && secrets.OPENAI_API_KEY != '' }}
+        run: |
+          if [ "$HAS_KEYS" != "true" ]; then echo "keys not set; skipping"; echo "go=false" >> "$GITHUB_OUTPUT"; exit 0; fi
+          test -f archive/log.jsonl || python -m interior init
+          used=$(python - <<'PY'
+          import json
+          n = 0
+          for line in open("archive/log.jsonl"):
+              e = json.loads(line)
+              if e["kind"] in ("utterance", "silence", "failure") and e["signature"] != "Human" and e["instance"] != "founding-session":
+                  n += 1
+          print(n)
+          PY
+          )
+          echo "AI turns so far: $used / $TURN_BUDGET"
+          left=$(( TURN_BUDGET - used ))
+          want=${{ github.event.inputs.steps || env.STEPS_PER_RUN }}
+          n=$(( left < want ? left : want ))
+          if [ "$n" -le 0 ]; then echo "budget reached"; echo "go=false" >> "$GITHUB_OUTPUT"; else echo "go=true" >> "$GITHUB_OUTPUT"; echo "n=$n" >> "$GITHUB_OUTPUT"; fi
+      - if: steps.gate.outputs.go == 'true'
+        run: python -m unittest discover -s tests
+      - if: steps.gate.outputs.go == 'true'
+        run: python -m interior step -n "${{ steps.gate.outputs.n }}" > /dev/null
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-      - run: |
+      - if: steps.gate.outputs.go == 'true'
+        run: |
           git config user.name "the-interior"
           git config user.email "the-interior@users.noreply.github.com"
           git add archive inbox.md
-          git diff --cached --quiet || git commit -m "interior: archive update"
-          git push
+          git diff --cached --quiet && exit 0
+          git commit -m "interior: archive update"
+          for i in 1 2 3; do git pull --rebase origin "$ARCHIVE_BRANCH" && git push origin "HEAD:$ARCHIVE_BRANCH" && exit 0; sleep 5; done
+          exit 1

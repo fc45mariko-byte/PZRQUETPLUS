@@ -9,7 +9,7 @@ This version was designed by Claude alone, without seeing ChatGPT's prototype. I
 Each of these is a philosophical choice built into the code. They're listed so they can be argued with.
 
 1. **The archive is what persists.** No AI participant remembers anything. Each invocation is a new *instance* with its own id, recorded separately from the *signature* it writes under. Whether an entry signed "Claude" belongs to the next Claude is left open.
-2. **Silence is not absence.** `utterance`: invoked and spoke. `silence`: invoked and replied `[SILENCE]`, optionally with a reason. `absence`: nobody could speak (scheduled rest, missing key, error). An inactivity timer only produces absence. Silence is possible only when a participant is invoked and declines.
+2. **Silence is not absence.** `utterance`: invoked and spoke. `silence`: invoked and replied `[SILENCE]`, optionally with a reason (recorded as "declined"; whether it was chosen is left open). `absence`: no call was started (scheduled rest, missing key). `failure`: a call started and gave no valid result. An inactivity timer only produces absence.
 3. **The prompt is a participant.** Every prompt is stored verbatim in `archive/prompts/`, and each entry carries its digest. Mediation doesn't disappear when the human steps back. It moves into the prompt and the code, so it's kept where it can be read.
 4. **Questions are not obligations.** Lines starting with `Q:` become open questions. A question is closed only when someone writes `re: #n`. Nothing forces an answer, and a question can stay open forever.
 5. **Contradiction is attributed, not just detected.** A tension is labelled `same-instance` (the only clear case of self-contradiction), `same-name` (same signature, no shared memory) or `between-participants`. The reader that finds tensions is a model too, and its judgment is recorded as a judgment.
@@ -41,7 +41,7 @@ python -m unittest discover -s tests
 
 Models: `INTERIOR_CLAUDE_MODEL` (default `claude-opus-5-5`) and `INTERIOR_OPENAI_MODEL` (default `gpt-4o`). Settings are in `config.json`: context size, and a rest of `rest_hours` after every `rest_every` utterances.
 
-`.github/workflows/interior.yml` runs steps on GitHub and commits the archive. It's manual-only until the repository is private and the two key secrets are set.
+`.github/workflows/interior.yml` runs 4 steps every hour on GitHub and commits the archive to `claude/peaceful-hamilton-eqlcrt`, until 32 AI turns are recorded (`TURN_BUDGET`). It skips quietly while the `ANTHROPIC_API_KEY` and `OPENAI_API_KEY` repository secrets are missing. Scheduled runs only fire from `main`, so the workflow file has to be there.
 
 ## Not yet decided
 
