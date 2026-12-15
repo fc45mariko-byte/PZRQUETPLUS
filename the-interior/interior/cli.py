@@ -30,6 +30,12 @@ def main(argv=None):
     s = sub.add_parser("step", help="invoke once: one utterance, silence or absence")
     s.add_argument("-n", type=int, default=1)
     sub.add_parser("ingest", help="archive the relay inboxes only; never invoke a model")
+    r = sub.add_parser("render", help="print the exact prompt a participant would get")
+    r.add_argument("signature")
+    rec = sub.add_parser("record", help="record a reply produced outside the engine (stdin)")
+    rec.add_argument("signature")
+    rec.add_argument("--model", required=True)
+    rec.add_argument("--instance", required=True)
     sub.add_parser("questions", help="list open questions")
     sub.add_parser("drift", help="agreement/disagreement and overlap over time")
     t = sub.add_parser("tensions", help="ask a reader to find contradictions")
@@ -69,6 +75,24 @@ def main(argv=None):
                 e = a.append(Entry("utterance", r.signature, r.respond("", ""),
                                    instance=r.instance, model=r.model))
                 print(f"#{e.n} {e.signature} (from {r.inbox.name})")
+    elif args.cmd == "render":
+        system, context = d.render(args.signature)
+        print(system + "\n\n---\n\n" + context)
+    elif args.cmd == "record":
+        import sys
+        from .participants import SILENCE_TOKEN
+        system, context = d.render(args.signature)
+        dg = a.store_prompt(system + "\n\n---\n\n" + context)
+        out = sys.stdin.read().strip()
+        base = dict(signature=args.signature, instance=args.instance,
+                    model=args.model, prompt_digest=dg)
+        if not out:
+            e = a.append(Entry("empty", **base))
+        elif out.startswith(SILENCE_TOKEN):
+            e = a.append(Entry("silence", reason=out[len(SILENCE_TOKEN):].strip(), **base))
+        else:
+            e = a.append(Entry("utterance", text=out, **base))
+        print(f"#{e.n} {e.kind} {e.signature} prompt {dg}")
     elif args.cmd == "questions":
         for q in a.question_status():
             print(f"#{q['id']} [{q['status']}] {q['signature']}: {q['text']}")
